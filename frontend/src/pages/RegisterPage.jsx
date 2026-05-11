@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { HiCamera } from "react-icons/hi";
+import { toast } from "react-toastify";
 import useAuthStore from "../store/authStore";
 
 export default function RegisterPage() {
@@ -45,6 +46,7 @@ export default function RegisterPage() {
     e.preventDefault();
     if (!avatar) {
       setError("Avatar is required");
+      toast.error("Avatar is required");
       return;
     }
     setError("");
@@ -55,9 +57,12 @@ export default function RegisterPage() {
       fd.append("avatar", avatar);
       if (coverImage) fd.append("coverImage", coverImage);
       await register(fd);
+      toast.success("Account created! Please sign in.");
       navigate("/login");
     } catch (err) {
-      setError(err.response?.data?.message || "Registration failed");
+      const msg = err.response?.data?.message || "Registration failed";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }

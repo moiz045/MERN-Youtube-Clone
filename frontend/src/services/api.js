@@ -1,5 +1,16 @@
 import axios from "axios";
 
+// Lazy-loaded store reference to avoid circular dependencies at module init time.
+// Populated on first use (after the module graph is fully initialized).
+let _authStore = null;
+const getAuthStore = () => {
+  if (!_authStore) {
+    // Zustand stores expose getState() on the hook function itself
+    _authStore = require("../store/authStore").default;
+  }
+  return _authStore;
+};
+
 const api = axios.create({
   baseURL: "/api/v1",
   withCredentials: true,
@@ -59,10 +70,12 @@ api.interceptors.response.use(
       } catch (err) {
         processQueue(err, null);
         localStorage.removeItem("accessToken");
-        // Only redirect if not already on a public auth page to prevent reload loop
-        const { pathname } = window.location;
-        if (pathname !== "/login" && pathname !== "/register") {
-          window.location.href = "/login";
+        // Clear auth state without a hard redirect — ProtectedRoute will handle
+        // redirecting protected pages; guests can still browse public pages.
+        try {
+          getAuthStore().getState().setUser(null);
+        } catch {
+          // ignore — store may not be available yet
         }
         return Promise.reject(err);
       } finally {

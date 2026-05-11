@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { HiTrash, HiPencil, HiThumbUp } from "react-icons/hi";
+import { toast } from "react-toastify";
 import { commentService } from "../../services/comment.service";
 import { likeService } from "../../services/like.service";
 import { formatTimeAgo } from "../../utils/formatters";
 import useAuthStore from "../../store/authStore";
 import Skeleton from "../common/Skeleton";
+import LoginRequiredModal from "../common/LoginRequiredModal";
 
 function CommentSkeleton() {
   return (
@@ -27,7 +29,12 @@ function CommentItem({ comment, videoId }) {
 
   const deleteMutation = useMutation({
     mutationFn: () => commentService.deleteComment(comment._id),
-    onSuccess: () => queryClient.invalidateQueries(["comments", videoId]),
+    onSuccess: () => {
+      queryClient.invalidateQueries(["comments", videoId]);
+      toast.success("Comment deleted");
+    },
+    onError: (err) =>
+      toast.error(err.response?.data?.message || "Failed to delete comment"),
   });
 
   const updateMutation = useMutation({
@@ -35,7 +42,10 @@ function CommentItem({ comment, videoId }) {
     onSuccess: () => {
       queryClient.invalidateQueries(["comments", videoId]);
       setEditing(false);
+      toast.success("Comment updated");
     },
+    onError: (err) =>
+      toast.error(err.response?.data?.message || "Failed to update comment"),
   });
 
   const likeMutation = useMutation({
@@ -127,6 +137,7 @@ export default function CommentSection({ videoId }) {
   const queryClient = useQueryClient();
   const [newComment, setNewComment] = useState("");
   const [focused, setFocused] = useState(false);
+  const [showLoginModal, setShowLoginModal] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ["comments", videoId],
@@ -140,7 +151,10 @@ export default function CommentSection({ videoId }) {
       queryClient.invalidateQueries(["comments", videoId]);
       setNewComment("");
       setFocused(false);
+      toast.success("Comment posted");
     },
+    onError: (err) =>
+      toast.error(err.response?.data?.message || "Failed to post comment"),
   });
 
   // getVideoComments returns paginatedComments in res.data.message (backend param order bug)
@@ -153,11 +167,16 @@ export default function CommentSection({ videoId }) {
 
   return (
     <div className="mt-6">
+      {showLoginModal && (
+        <LoginRequiredModal onClose={() => setShowLoginModal(false)} />
+      )}
+
       <h3 className="text-base font-semibold mb-4">
         {comments.length} Comments
       </h3>
 
-      {isAuthenticated && (
+      {/* Comment input — visible to all; guests see a prompt */}
+      {isAuthenticated ? (
         <div className="flex gap-3 mb-6">
           <div className="w-9 h-9 rounded-full overflow-hidden bg-yt-hover flex-shrink-0">
             {user?.avatar ? (
@@ -197,12 +216,22 @@ export default function CommentSection({ videoId }) {
                   disabled={!newComment.trim() || addMutation.isPending}
                   className="px-4 py-2 rounded-full text-sm bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Comment
+                  {addMutation.isPending ? "Posting..." : "Comment"}
                 </button>
               </div>
             )}
           </div>
         </div>
+      ) : (
+        <button
+          onClick={() => setShowLoginModal(true)}
+          className="flex items-center gap-2 w-full mb-6 border-b border-yt-border pb-2 text-sm text-yt-muted hover:text-yt-text transition-colors"
+        >
+          <div className="w-9 h-9 rounded-full bg-yt-hover flex items-center justify-center flex-shrink-0">
+            <span className="text-xs font-semibold">?</span>
+          </div>
+          <span>Sign in to add a comment...</span>
+        </button>
       )}
 
       <div className="flex flex-col gap-4">

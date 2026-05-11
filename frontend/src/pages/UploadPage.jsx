@@ -8,6 +8,7 @@ import {
   HiCheckCircle,
   HiExclamationCircle,
 } from "react-icons/hi";
+import { toast } from "react-toastify";
 import { videoService } from "../services/video.service";
 
 // ── Upload state machine ─────────────────────────────────────────────────────
@@ -159,10 +160,11 @@ export default function UploadPage() {
     } catch (err) {
       clearInterval(processingTimerRef.current);
       setUploadState(S.FAILED);
-      setError(
+      const msg =
         err.response?.data?.message ??
-          "Upload failed. Check your connection and try again.",
-      );
+        "Upload failed. Check your connection and try again.";
+      setError(msg);
+      toast.error(msg);
     }
   }, []);
 
@@ -232,6 +234,7 @@ export default function UploadPage() {
         queryClient.invalidateQueries({ queryKey: ["studioVideos"] }),
         queryClient.invalidateQueries({ queryKey: ["dashboardStats"] }),
       ]);
+      toast.success("Video published successfully!");
       navigate("/");
     } catch (err) {
       setError(

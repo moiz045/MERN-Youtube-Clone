@@ -24,6 +24,7 @@ const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const WatchLaterPage = lazy(() => import("./pages/WatchLaterPage"));
 const PlaylistsPage = lazy(() => import("./pages/PlaylistsPage"));
 const YourVideosPage = lazy(() => import("./pages/YourVideosPage"));
+const PlaylistDetailPage = lazy(() => import("./pages/PlaylistDetailPage"));
 const ExplorePage = lazy(() => import("./pages/ExplorePage"));
 
 function PageLoader() {
@@ -66,6 +67,10 @@ export default function App() {
           <Route path="/watch/:videoId" element={<WatchPage />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/channel/:username" element={<ChannelPage />} />
+          <Route
+            path="/playlist/:playlistId"
+            element={<PlaylistDetailPage />}
+          />
 
           {/* Protected */}
           <Route

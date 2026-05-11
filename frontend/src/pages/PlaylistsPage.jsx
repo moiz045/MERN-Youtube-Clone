@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { HiCollection, HiTrash, HiPlus } from "react-icons/hi";
+import { toast } from "react-toastify";
 import { playlistService } from "../services/playlist.service";
 import { Link } from "react-router-dom";
 import useAuthStore from "../store/authStore";
@@ -39,12 +40,22 @@ export default function PlaylistsPage() {
       setShowCreate(false);
       setNewName("");
       setNewDesc("");
+      toast.success("Playlist created successfully");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.message || "Failed to create playlist");
     },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id) => playlistService.deletePlaylist(id),
-    onSuccess: () => queryClient.invalidateQueries(["playlists", user?._id]),
+    onSuccess: () => {
+      queryClient.invalidateQueries(["playlists", user?._id]);
+      toast.success("Playlist deleted");
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.message || "Failed to delete playlist");
+    },
   });
 
   // Safe array extraction
@@ -108,7 +119,7 @@ export default function PlaylistsPage() {
       ) : playlists.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 gap-3 text-yt-muted">
           <HiCollection className="text-6xl opacity-20" />
-          <p className="text-lg">No data found</p>
+          <p className="text-lg font-medium">No playlists yet</p>
           <p className="text-sm">Create a playlist to get started.</p>
         </div>
       ) : (
@@ -120,11 +131,19 @@ export default function PlaylistsPage() {
             >
               <Link
                 to={`/playlist/${pl._id}`}
-                className="block aspect-video bg-yt-hover relative"
+                className="block aspect-video bg-yt-hover relative overflow-hidden"
               >
-                <div className="w-full h-full flex items-center justify-center text-yt-muted">
-                  <HiCollection className="text-4xl opacity-30" />
-                </div>
+                {pl.videos?.[0]?.thumbnailUrl ? (
+                  <img
+                    src={pl.videos[0].thumbnailUrl}
+                    alt={pl.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-yt-muted">
+                    <HiCollection className="text-4xl opacity-30" />
+                  </div>
+                )}
                 <div className="absolute bottom-2 right-2 bg-black/70 text-xs px-2 py-0.5 rounded">
                   {pl.videos?.length ?? 0} videos
                 </div>
